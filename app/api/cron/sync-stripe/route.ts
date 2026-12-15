@@ -17,9 +17,7 @@ import { isAuthorizedCron } from '@/lib/cron-auth'
 import { recordHeartbeat } from '@/lib/cron-heartbeat'
 
 export const dynamic = 'force-dynamic'
-// The sweep re-reads every subscription from Stripe and rewrites each through
-// the webhook lane; give it room past the platform default so a growing
-// account finishes instead of being killed mid-sweep (like balance-autosync).
+// Allow a minute for the full subscription sweep, including the final heartbeat.
 export const maxDuration = 60
 
 export async function GET(request: Request) {
@@ -31,11 +29,6 @@ export async function GET(request: Request) {
     await recordHeartbeat('sync-stripe', false, 'disabled')
     return NextResponse.json({ ok: false, reason: 'billing-disabled' }, { status: 503 })
   }
-
-  // Liveness record (ADR 0007) BEFORE the sweep, awaited so the row flushes
-  // even if the Stripe work below hangs or the function is killed at
-  // maxDuration. A completed run overwrites this same row (upsert on `job`).
-  await recordHeartbeat('sync-stripe', true, 'started')
 
   const listed = await listSubscriptionRecords()
   if (!listed.ok) {

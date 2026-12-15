@@ -251,7 +251,8 @@ export async function GET(request: Request) {
 
   // Liveness record (ADR 0007): after the work, so a fresh ok heartbeat means
   // "ran to completion". The note tallies the run's reason codes, sorted for
-  // a stable read. Fire-and-forget — can never fail the response.
+  // a stable read. Awaited so the write flushes before the response; it still
+  // can never fail the response (the promise always resolves).
   const reasonNote = Object.entries(reasonTally)
     .sort(([a], [b]) => a.localeCompare(b))
     .map(([reason, n]) => `${reason}:${n}`)

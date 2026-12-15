@@ -1,7 +1,7 @@
 // Cron liveness heartbeats (ADR 0007) — one row per vercel.json cron job
-// (hop_cron_heartbeats), upserted (and awaited) on each AUTHORIZED run so the
-// health sentinel's D1 detector (lib/health-checks.ts) can tell a dead cron
-// from a quiet one. An `ok` heartbeat means "ran to
+// (hop_cron_heartbeats), upserted fire-and-forget at the end of each
+// AUTHORIZED run so the health sentinel's D1 detector (lib/health-checks.ts)
+// can tell a dead cron from a quiet one. An `ok` heartbeat means "ran to
 // completion"; `ok:false, note:'disabled'` means the owner has the job
 // switched off — a choice, not an outage (D1 only looks at AGE, so a fresh
 // disabled heartbeat never reads as dead).
@@ -13,13 +13,13 @@
 // is absent. READS are gated: flag off → null (unknown), which neither files
 // nor resolves.
 //
-// recordHeartbeat() returns a Promise<void> that ALWAYS resolves and NEVER
-// rejects — the same belt-and-suspenders contract as
-// lib/outclicks.ts#recordOutclick. Callers await it (or hand it to
-// next/server's after()) so the serverless instance stays alive until the
-// one-row upsert flushes, instead of suspending the moment the response is
-// sent and dropping an un-awaited write. A heartbeat bug must never fail a
-// cron's real work.
+// recordHeartbeat() returns a promise that can NEVER reject to the caller —
+// the same belt-and-suspenders contract as
+// lib/valuation-telemetry.ts#recordCppObservations. Callers AWAIT it so the
+// Neon upsert flushes before the handler returns: a serverless invocation can
+// freeze the moment it returns, dropping an un-awaited write and making the
+// D1 detector read a live cron as dead (N-790). A heartbeat bug must never
+// fail a cron's real work.
 
 import { isSelfImproveEnabled } from '@/lib/env'
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -39,12 +39,12 @@ export interface CronHeartbeat {
 }
 
 // Record that a cron job ran (ok=true: to completion; ok=false: e.g.
-// 'disabled'). Returns a promise that resolves once the one-row upsert
-// settles; await it so the write is not dropped when a serverless instance
-// suspends after the response.
-export function recordHeartbeat(job: CronJob, ok: boolean, note?: string): Promise<void> {
+// 'disabled'). Awaited by callers so the upsert flushes before the handler
+// returns; the returned promise always resolves, never rejects, so awaiting
+// it can never fail the cron's real work.
+export async function recordHeartbeat(job: CronJob, ok: boolean, note?: string): Promise<void> {
   try {
-    return withDb(false, async (db) => {
+    await withDb(false, async (db) => {
       const { error } = await db.from(TABLE).upsert(
         {
           job,
@@ -55,11 +55,10 @@ export function recordHeartbeat(job: CronJob, ok: boolean, note?: string): Promi
         { onConflict: 'job' },
       )
       return !error
-    }).then(() => undefined)
+    })
   } catch {
     // Unreachable in practice (withDb never throws) — guarded anyway so the
-    // returned promise always resolves.
-    return Promise.resolve()
+    // returned promise can never reject onto a caller that awaits it.
   }
 }
 
