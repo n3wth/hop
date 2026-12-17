@@ -1,5 +1,10 @@
 # Autonomy run log
 
+- 2026-12-17 · N-313 · [MCP lookup hints](https://github.com/n3wth/hop/pulls?q=is%3Apr+head%3Afix%2Fmcp-read-only-hints) ·
+  The SDK discovered zero read-only hints before the fix and six afterward.
+  Keep the hint explicit per tool so later write operations must be reviewed separately.
+  All 1,484 tests and the mock build passed. Directory submissions remain open.
+
 - 2026-09-09 · Codex · N-392 passenger mix preservation ·
   [PR #444](https://github.com/n3wth/hop/pull/444) · Confirmed the urgent R0.1 correctness follow-up
   still drops children/infants on main f56f774; the active task prioritizes it

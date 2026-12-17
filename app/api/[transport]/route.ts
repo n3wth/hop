@@ -174,6 +174,7 @@ const handler = createMcpHandler(
       'price_trip',
       'Price one destination with hop\'s deterministic engine: typical award miles, cash, cents-per-point (CPP), what you can put toward it (direct or via transfer), affordability, and a points/cash/save verdict. Pass balances or link a hop token for personalized affordability.',
       priceTripSchema,
+      { readOnlyHint: true },
       async (args, extra) =>
         meteredCall('price_trip', extra, async () => {
           const balances = await resolveBalances(args.balances, userIdFromExtra(extra))
@@ -186,6 +187,7 @@ const handler = createMcpHandler(
       'verdict',
       'Run hop\'s full points-vs-cash verdict for a route. Returns the verdict (use-points / pay-cash / none), a summary (cheapest cash, best miles, best CPP, $ saved vs cash), the chosen pick, and the top options. Pass balances or link a hop token for a personalized "you have" call.',
       verdictSchema,
+      { readOnlyHint: true },
       async (args, extra) =>
         meteredCall('verdict', extra, async () => {
           const balances = await resolveBalances(args.balances, userIdFromExtra(extra))
@@ -207,6 +209,7 @@ const handler = createMcpHandler(
       'sweet_spots',
       'List hop\'s top-value award redemptions ("sweet spots") ranked by cents-per-point: destination, best program, miles needed, typical cash, and CPP.',
       sweetSpotsSchema,
+      { readOnlyHint: true },
       async (args, extra) =>
         meteredCall('sweet_spots', extra, async () => ok(runSweetSpots({ limit: args.limit }))),
     )
@@ -216,6 +219,7 @@ const handler = createMcpHandler(
       'transfer_paths',
       'Show transfer paths for a program. For a bank currency (Amex/Chase/Citi/Cap One/Bilt) returns its outbound partners with ratios; for an airline/hotel program returns which bank currencies can reach it.',
       transferPathsSchema,
+      { readOnlyHint: true },
       async (args, extra) =>
         meteredCall('transfer_paths', extra, async () =>
           ok(runTransferPaths({ program: args.program })),
@@ -230,6 +234,7 @@ const handler = createMcpHandler(
       'compare_programs',
       'Compare named loyalty programs head-to-head on a route, ranked by cents-per-point (best first). For each program: miles needed, cash comparison, computed CPP, and — when balances are supplied or a hop token is linked — whether you can afford it. Answers "should I use Chase points or transfer to United?".',
       compareProgramsSchema,
+      { readOnlyHint: true },
       async (args, extra) =>
         meteredCall('compare_programs', extra, async () => {
           const balances = await resolveBalances(args.balances, userIdFromExtra(extra))
@@ -250,6 +255,7 @@ const handler = createMcpHandler(
       'best_card_for_program',
       'Return the top points-earning credit card for a loyalty/bank program: card name, issuer, headline earn rate, current welcome bonus, annual fee, and an application link. Use to answer "which card earns the most United miles?".',
       bestCardForProgramSchema,
+      { readOnlyHint: true },
       async (args, extra) =>
         meteredCall('best_card_for_program', extra, async () =>
           ok(runBestCardForProgram({ program: args.program })),
