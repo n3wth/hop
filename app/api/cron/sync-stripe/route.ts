@@ -17,8 +17,8 @@ import { isAuthorizedCron } from '@/lib/cron-auth'
 import { recordHeartbeat } from '@/lib/cron-heartbeat'
 
 export const dynamic = 'force-dynamic'
-// Allow a minute for the full subscription sweep, including the final heartbeat.
-export const maxDuration = 60
+// Match the other long-running crons and allow time for the final heartbeat.
+export const maxDuration = 300
 
 export async function GET(request: Request) {
   if (!isAuthorizedCron(request)) {
